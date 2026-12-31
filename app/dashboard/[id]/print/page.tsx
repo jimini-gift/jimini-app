@@ -25,6 +25,8 @@ export default async function Print({ params }: { params: Promise<{ id: string }
             <g transform="rotate(45) scale(1,-1)">
                 <polygon points="0,2 -2,0 0,-2 2,0" fill="#fbf6f0" stroke="#999" strokeWidth="0.008" />
                 <polygon points="-1,1 -2,0 -1.5,-0.5 1.5,-0.5 2,0 1,1" fill={RED} />
+                {/* The sheet is seen from its printed side, the reverse of the fold model. */}
+                <g transform="scale(-1,1)">
                 {[7, 9].map((index) => {
                     const f = facets[index];
                     const [[a, b], [c, d]] = f.M;
@@ -43,6 +45,7 @@ export default async function Print({ params }: { params: Promise<{ id: string }
                         </g>
                     </g>;
                 })}
+                </g>
                 {creases.map(([x1, y1, x2, y2, color], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="0.008" strokeDasharray="0.04 0.03" />)}
                 <rect x={-side / 2} y={1.05} width={side} height={side} fill="#fff" />
                 {Array.from({ length: n * n }, (_, i) => {
