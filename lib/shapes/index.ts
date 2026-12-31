@@ -1,5 +1,7 @@
 /* Origami shapes. To add one: make a folder with its animation and print sheet, then register it here. */
 import { createHeart } from './heart/origami';
+import { flatDesigns } from './flat';
+import { createFlatScene } from './flat/scene';
 
 export type Scene = { draw: (progress: number, time: number) => void; dispose: () => void };
 export type Shape = {
@@ -9,6 +11,7 @@ export type Shape = {
 
 export const shapes: Record<string, Shape> = {
     heart: { name: 'Heart', create: createHeart },
+    ...Object.fromEntries(Object.values(flatDesigns).map(d=>[d.key,{name:d.name, create:(canvas:HTMLCanvasElement,lines:string[],words:[string,string])=>createFlatScene(d,canvas,lines,words.filter(Boolean).join(' '))}])),
 };
 
 /* The two halves of the title, for the two faces of a shape. */
