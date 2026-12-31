@@ -1,3 +1,4 @@
+import type { PaperView } from '../view';
 import { facets } from './facets';
 import { creases as foldLines } from './folding';
 
@@ -117,7 +118,7 @@ void main() {
     gl_FragColor = vec4(c.rgb * min(vLight, 1.0), 1.0);
 }`;
 
-export type Heart = { draw: (progress: number, time: number) => void; dispose: () => void };
+export type Heart = { draw: (progress: number, time: number, view?: PaperView) => void; dispose: () => void };
 
 /* The order the folds open in: left and right halves, then bottom, then top. */
 const schedule = [
@@ -181,7 +182,7 @@ export function createHeart(canvas: HTMLCanvasElement, lines: string[], words: [
         return [x, y, z];
     }
 
-    function draw(progress: number, time: number) {
+    function draw(progress: number, time: number, view?: PaperView) {
         const size = Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2.5));
         if (size && canvas.width !== size) canvas.width = canvas.height = size;
         gl!.viewport(0, 0, canvas.width, canvas.height);
@@ -196,8 +197,8 @@ export function createHeart(canvas: HTMLCanvasElement, lines: string[], words: [
         }
         /* The view leans while the paper moves and ends face on. */
         const lean = Math.sin(Math.PI * Math.min(Math.max(progress, 0), 1));
-        const ax = guide ? -0.39 : -0.68 * lean - 0.06 * (1 - progress);
-        const ay = guide ? 0 : 0.3 * lean * Math.cos(Math.PI * progress) + Math.sin(time / 900) * 0.28 * (1 - ease(progress * 6));
+        const ax = guide ? -0.39 + (view?.pitch ?? 0) : -0.68 * lean - 0.06 * (1 - progress);
+        const ay = guide ? (view?.yaw ?? 0) : 0.3 * lean * Math.cos(Math.PI * progress) + Math.sin(time / 900) * 0.28 * (1 - ease(progress * 6));
         const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
         gl!.uniformMatrix3fv(at('turn'), false, [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]);
         /* keep the paper centred and inside the frame as it opens */
