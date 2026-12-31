@@ -10,3 +10,14 @@ button, .button { font: inherit; padding: .7rem 1.4rem; border: 0; border-radius
 .qr { width: 14rem; margin: 1rem auto; }
 .verses { white-space: pre-line; font-style: italic; }
 ul { list-style: none; padding: 0; }
+.heart-sheet { display: block; margin-inline: auto; max-width: 100%; height: auto; }
+.print-guide-link a { color: #a42635; }
+@page heart-sheet { margin: 8mm; }
+@media print {
+    body:has(.heart-print) { background: #fff; min-height: 0; }
+    main:has(.heart-print) { max-width: none; margin: 0; padding: 0; }
+    .heart-print { page: heart-sheet; print-color-adjust: exact; }
+    .heart-print p { font-size: 10pt; margin: 0 auto 4mm; max-width: 185mm; }
+    .heart-print .print-guide-link { display: none; }
+    .heart-print .heart-sheet { width: 7.5in; height: 7.5in; max-width: none; overflow: visible; break-inside: avoid; }
+}
