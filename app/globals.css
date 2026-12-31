@@ -21,3 +21,5 @@ ul { list-style: none; padding: 0; }
     .heart-print .print-guide-link { display: none; }
     .heart-print .heart-sheet { width: 7.5in; height: 7.5in; max-width: none; overflow: visible; break-inside: avoid; }
 }
+.guide-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; margin-block: 1.6rem; }
+.guide-list a { display: inline-flex; align-items: center; min-height: 44px; }

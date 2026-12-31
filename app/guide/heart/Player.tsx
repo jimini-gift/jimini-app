@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createHeart } from '@/lib/shapes/heart/origami';
-import { steps } from '@/lib/shapes/heart/folding';
+import { steps as heartSteps } from '@/lib/shapes/heart/folding';
+import { flatDesign } from '@/lib/shapes/flat';
+import { createFlatScene } from '@/lib/shapes/flat/scene';
 
-const last = steps.length - 1;
-const image = (step: number) => `/guide/heart/step-${step + 1}.webp`;
-
-export function Player() {
+export function Player({shape='heart'}:{shape?:string}) {
+    const d=flatDesign(shape),steps=d?.steps??heartSteps,last=steps.length-1;
+    const image=(step:number)=>`/guide/${shape}/step-${step+1}.webp`;
     const canvas = useRef<HTMLCanvasElement>(null);
     const [scene, setScene] = useState<ReturnType<typeof createHeart>>(null);
     const [position, setPosition] = useState(0);
@@ -16,10 +17,10 @@ export function Player() {
     const step = Math.min(last, Math.round(position));
 
     useEffect(() => {
-        const next = canvas.current && createHeart(canvas.current, [], ['For', 'you'], true);
+        const next = canvas.current && (d?createFlatScene(d,canvas.current,[],d.sample,true):createHeart(canvas.current, [], ['For', 'you'], true));
         setScene(next);
         return () => { next?.dispose(); };
-    }, []);
+    }, [d]);
 
     useEffect(() => {
         if (!scene || !canvas.current) return;

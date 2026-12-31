@@ -7,6 +7,8 @@ import { halves } from '@/lib/shapes';
 import { facets } from '@/lib/shapes/heart/facets';
 import { creases } from '@/lib/shapes/heart/folding';
 import { giftUrl } from '@/lib/url';
+import { flatDesign } from '@/lib/shapes/flat';
+import { FlatSheet } from './FlatSheet';
 
 const RED = '#c93240';
 const points = (list: number[][]) => list.map((p) => p.join(',')).join(' ');
@@ -16,6 +18,8 @@ export default async function Print({ params }: { params: Promise<{ id: string }
     const owner = await giver();
     const gift = await giftById((await params).id);
     if (!owner || !gift || gift.owner !== owner) notFound();
+    const flat = flatDesign(gift.shape);
+    if (flat) return <FlatSheet d={flat} title={gift.title} inside={gift.inside} url={giftUrl(gift.id)} />;
     const { modules } = QRCode.create(giftUrl(gift.id), { errorCorrectionLevel: 'M' });
     const n = modules.size, side = 0.62, cell = side / (n + 8);
     const words = halves(gift.title);
