@@ -32,3 +32,11 @@ main:has(.folding-guide) { max-width: 66rem; }
     .guide-controls { padding: clamp(1rem, 3vw, 1.85rem); }
     .guide-current { min-height: 5lh; }
 }
+
+.guide-canvas { touch-action: pan-y; cursor: grab; }
+.guide-canvas.is-dragging { cursor: grabbing; }
+.guide-canvas:focus-visible { outline: 2px solid var(--guide-red); outline-offset: -3px; }
+.guide-view { border-top: 1px solid #e6d6cf; margin-top: .85rem; padding-top: .75rem; }
+.guide-view p { margin: 0 0 .5rem; font-size: .92rem; }
+.guide-view button[aria-pressed="true"] { background: #f2e0da; }
+.guide-controls button:disabled { color: #6c2b39; }
