@@ -1,0 +1,12 @@
+:root { --ink: #2b2023; --red: #c93240; --paper: #fbf6f0; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font: 18px/1.5 Georgia, serif; text-align: center; }
+main { max-width: 34rem; margin: 0 auto; padding: 2rem 1.25rem; }
+form { display: grid; gap: .75rem; text-align: left; margin: 1rem 0; }
+input, textarea, select { width: 100%; font: inherit; padding: .5rem; border: 1px solid #d8cdc6; border-radius: 4px; background: #fff; }
+button, .button { font: inherit; padding: .7rem 1.4rem; border: 0; border-radius: 999px; background: var(--red); color: #fff; cursor: pointer; text-decoration: none; justify-self: center; }
+.quiet { background: none; color: var(--red); text-decoration: underline; }
+.stage { display: block; width: 100%; aspect-ratio: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.qr { width: 14rem; margin: 1rem auto; }
+.verses { white-space: pre-line; font-style: italic; }
+ul { list-style: none; padding: 0; }
