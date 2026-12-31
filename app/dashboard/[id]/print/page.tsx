@@ -1,9 +1,11 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import QRCode from 'qrcode';
 import { giver } from '@/auth';
 import { giftById } from '@/lib/db';
 import { halves } from '@/lib/shapes';
 import { facets } from '@/lib/shapes/heart/facets';
+import { creases } from '@/lib/shapes/heart/folding';
 import { giftUrl } from '@/lib/url';
 
 const RED = '#c93240';
@@ -17,11 +19,11 @@ export default async function Print({ params }: { params: Promise<{ id: string }
     const { modules } = QRCode.create(giftUrl(gift.id), { errorCorrectionLevel: 'M' });
     const n = modules.size, side = 0.62, cell = side / (n + 8);
     const words = halves(gift.title);
-    const creases = [[-1, 1, 1, 1, '#eeb0b4'], [-1.5, -0.5, 1.5, -0.5, '#eeb0b4'], [0, -0.5, 1.25, 0.75, '#eeb0b4'], [0, -0.5, -1.25, 0.75, '#eeb0b4'], [0, -0.5, 0.75, -1.25, '#a89c96'], [0, -0.5, -0.75, -1.25, '#a89c96']] as const;
     const half = Math.SQRT2;
-    return <>
-        <p>Print at 100% on one side. Cut out the square. Printed side down, QR corner at the top: fold the top corner to the centre, the bottom corner up to that edge, then each half of the bottom edge up to the middle.</p>
-        <svg width="7.5in" height="7.5in" viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} style={{ maxWidth: '100%', height: 'auto' }}>
+    return <div className="heart-print">
+        <p className="print-guide-link"><Link href="/guide/heart">See the folding guide</Link></p>
+        <p>Print one-sided at Actual size (100%). Cut along the solid outline. Start printed side down, with the QR corner pointing away from you. Fold the top point to the centre and the bottom point to the new top edge. Bring the right half of the bottom edge up to the vertical centre, then repeat on the left.</p>
+        <svg width="7.5in" height="7.5in" viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} className="heart-sheet">
             <g transform="rotate(45) scale(1,-1)">
                 <polygon points="0,2 -2,0 0,-2 2,0" fill="#fbf6f0" stroke="#999" strokeWidth="0.008" />
                 <polygon points="-1,1 -2,0 -1.5,-0.5 1.5,-0.5 2,0 1,1" fill={RED} />
@@ -57,5 +59,5 @@ export default async function Print({ params }: { params: Promise<{ id: string }
                 </g>
             </g>
         </svg>
-    </>;
+    </div>;
 }

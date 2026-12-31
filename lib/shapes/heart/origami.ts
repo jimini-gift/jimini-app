@@ -1,4 +1,5 @@
 import { facets } from './facets';
+import { creases as foldLines } from './folding';
 
 const E = 0.008;
 const R2 = Math.SQRT1_2;
@@ -28,8 +29,7 @@ function creases(g: CanvasRenderingContext2D, color: string) {
     g.strokeStyle = color;
     g.lineWidth = 0.012;
     g.setLineDash([0.05, 0.04]);
-    const lines = [[-1, 1, 1, 1], [-1.5, -0.5, 1.5, -0.5], [0, -0.5, 1.25, 0.75], [0, -0.5, -1.25, 0.75], [0, -0.5, 0.75, -1.25], [0, -0.5, -0.75, -1.25]];
-    for (const [a, b, c, d] of lines) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+    for (const [a, b, c, d] of foldLines) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
     g.setLineDash([]);
 }
 
@@ -46,13 +46,24 @@ function write(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
     g.restore();
 }
 
-function outside(words: [string, string]) {
+function outside(words: [string, string], guide = false) {
     return sheet((g) => {
         g.fillStyle = RED;
         g.beginPath();
         [[-1, 1], [-2, 0], [-1.5, -0.5], [1.5, -0.5], [2, 0], [1, 1]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
         g.fill();
         creases(g, 'rgba(255,255,255,.45)');
+        if (guide) {
+            g.fillStyle = '#fff';
+            g.fillRect(-0.30, 1.05, 0.60, 0.60);
+            // A symbolic, non-scannable QR mark for the sample sheet.
+            for (const [x, y] of [[-.18, 1.44], [.06, 1.44], [-.18, 1.18]]) {
+                g.fillStyle = '#2b2023';
+                g.fillRect(x, y, .13, .13);
+                g.fillStyle = '#fff';
+                g.fillRect(x + .035, y + .035, .06, .06);
+            }
+        }
         for (const index of [7, 9]) {
             const f = facets[index];
             const mean = f.p.reduce((s, [x, y]) => s + f.M[0][0] * x + f.M[0][1] * y + f.t[0], 0) / f.p.length;
@@ -117,7 +128,7 @@ const schedule = [
 ];
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-export function createHeart(canvas: HTMLCanvasElement, lines: string[], words: [string, string]): Heart | null {
+export function createHeart(canvas: HTMLCanvasElement, lines: string[], words: [string, string], guide = false): Heart | null {
     const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false });
     if (!gl) return null;
     const program = gl.createProgram()!;
@@ -130,7 +141,8 @@ export function createHeart(canvas: HTMLCanvasElement, lines: string[], words: [
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
     gl.useProgram(program);
-    [inside(lines), outside(words)].forEach((image, unit) => {
+    const front = guide ? sheet((g) => creases(g, 'rgba(86,50,55,.33)')) : inside(lines);
+    [front, outside(words, guide)].forEach((image, unit) => {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -176,18 +188,26 @@ export function createHeart(canvas: HTMLCanvasElement, lines: string[], words: [
         gl!.clearColor(0, 0, 0, 0);
         gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
         const angle = [0, 0, 0, 0];
-        for (const s of schedule) angle[s.hinge] = Math.PI * (1 - ease((progress - s.from) / (s.to - s.from)));
+        if (guide) {
+            const step = (1 - progress) * 4;
+            for (let i = 0; i < angle.length; i++) angle[i] = Math.PI * ease(step - i);
+        } else {
+            for (const s of schedule) angle[s.hinge] = Math.PI * (1 - ease((progress - s.from) / (s.to - s.from)));
+        }
         /* The view leans while the paper moves and ends face on. */
         const lean = Math.sin(Math.PI * Math.min(Math.max(progress, 0), 1));
-        const ax = -0.68 * lean - 0.06 * (1 - progress);
-        const ay = 0.3 * lean * Math.cos(Math.PI * progress) + Math.sin(time / 900) * 0.28 * (1 - ease(progress * 6));
+        const ax = guide ? -0.39 : -0.68 * lean - 0.06 * (1 - progress);
+        const ay = guide ? 0 : 0.3 * lean * Math.cos(Math.PI * progress) + Math.sin(time / 900) * 0.28 * (1 - ease(progress * 6));
         const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
         gl!.uniformMatrix3fv(at('turn'), false, [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy]);
         /* keep the paper centred and inside the frame as it opens */
         const wide = ease(progress / 0.3);
         const centre = 0.5 - 0.25 * wide - 0.75 * ease((progress - 0.42) / 0.28) + 0.5 * ease((progress - 0.72) / 0.28);
-        gl!.uniform2f(at('centre'), 0, centre);
-        gl!.uniform1f(at('zoom'), 0.7 - 0.23 * wide - 0.03 * lean);
+        const step = (1 - progress) * 4;
+        const guideCentre = -0.42 * ease(step) + 0.65 * ease(step - 1) + 0.17 * ease(step - 2);
+        const guidePan = -0.24 * (ease(step - 2) - ease(step - 3));
+        gl!.uniform2f(at('centre'), guide ? guidePan : 0, guide ? guideCentre : centre);
+        gl!.uniform1f(at('zoom'), guide ? 0.40 + 0.13 * ease(step - 3) : 0.7 - 0.23 * wide - 0.03 * lean);
         for (const f of facets) {
             const points = f.p.map((p) => place([p[0], p[1], 0], f.m, angle));
             const [a, b, c] = points;
