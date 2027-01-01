@@ -102,7 +102,7 @@ varying vec2 vUv; varying float vLight;
 void main() {
     vec3 p = turn * (position - vec3(centre, 0.0));
     float w = (12.0 - p.z) / 12.0;
-    gl_Position = vec4(p.xy * zoom, -p.z / 8.0 * w, w);
+    gl_Position = vec4(p.xy * zoom, -p.z / 8.0, w);
     vec3 n = turn * normal;
     if (n.z < 0.0) n = -n;
     vLight = 0.72 + 0.3 * max(dot(n, normalize(vec3(-0.25, 0.45, 0.86))), 0.0);
