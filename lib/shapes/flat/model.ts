@@ -6,7 +6,6 @@ export type Facet = { poly: Point[]; moves: number[]; placement: Transform };
 export type Step = { title: string; text: string; alt: string };
 export type Design = {
     key: string; name: string; accent: string; mark: string; blank: Point[]; hinges: Hinge[]; steps: Step[];
-    reference?: { name: string; url: string };
     qr: Point; qrSize: number; note: Point; titleAt: Point; titleWidth: number; sample: string; inkSide?: 'front'|'back'; hull?: { y:number; color:string };
 };
 export const diamond: Point[] = [[0,2],[-2,0],[0,-2],[2,0]];

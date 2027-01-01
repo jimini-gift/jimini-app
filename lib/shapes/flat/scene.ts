@@ -22,21 +22,10 @@ function creases(g:CanvasRenderingContext2D,d:Design,color:string) {
     for (const [[ax,ay],[bx,by]] of linesOnSheet(d)) { g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke(); }
     g.setLineDash([]);
 }
-function front(d:Design, lines:string[], guide:boolean, decorated=false) {
+function front(d:Design, lines:string[], guide:boolean) {
     return sheet(g=>{
         g.fillStyle=cream; g.fillRect(-2,-2,4,4);
         creases(g,d,guide?'rgba(96,53,70,.36)':'rgba(96,53,70,.18)');
-        // The upper triangle reflects over y=0 in the first fold. The pencil
-        // marks are shown only on the finished sample, never on the print.
-        if (decorated) {
-            g.fillStyle='#473448'; g.strokeStyle='#473448'; g.lineWidth=.025;
-            g.beginPath();g.ellipse(0,.46,.039,.31,0,0,2*Math.PI);g.fill();
-            g.beginPath();g.arc(0,.155,.048,0,2*Math.PI);g.fill();
-            for(const side of [-1,1]){
-                g.beginPath();g.moveTo(.026*side,.155);g.bezierCurveTo(.063*side,.058,.106*side,.024,.152*side,.033);g.stroke();
-                g.beginPath();g.arc(.152*side,.033,.020,0,2*Math.PI);g.fill();
-            }
-        }
         if (!guide) {
             text(g,d.mark,1.25,.29,1,d.accent);
             lines.slice(0,8).forEach((s,i)=>text(g,s,.77-i*.22,.16,2.05,'#2b2023'));
@@ -46,7 +35,6 @@ function front(d:Design, lines:string[], guide:boolean, decorated=false) {
 function back(d:Design,title:string,guide:boolean,facets:Facet[]) {
     return sheet(g=>{
         g.fillStyle=d.accent; g.fillRect(-2,-2,4,4);
-        if(guide&&d.key==='butterfly'){g.fillStyle='#fff';g.beginPath();g.arc(0,1.76,.044,0,2*Math.PI);g.fill();}
         if(d.hull){g.fillStyle=d.hull.color; for(const p of hullPatches(d,facets)){path(g,p);g.fill();}}
         creases(g,d,'rgba(255,255,255,.46)');
         const f=topAt(facets,d.titleAt);
@@ -71,7 +59,7 @@ const VS=`attribute vec3 p;attribute vec2 tex;attribute vec3 normal;
     varying vec2 uv;varying float light;
     void main(){vec3 q=p-vec3(center,0.0);float x=q.x*cos(yaw)+q.z*sin(yaw);float z=q.z*cos(yaw)-q.x*sin(yaw);
     float y=q.y*cos(tilt)-z*sin(tilt); z=q.y*sin(tilt)+z*cos(tilt);
-    float w=(13.0-z)/13.0; gl_Position=vec4(vec2(x,y)*zoom,-z*.1*w,w);
+    float w=(13.0-z)/13.0; gl_Position=vec4(vec2(x,y)*zoom,-z*.1,w);
     uv=tex;light=.77+.23*abs(dot(normal,normalize(vec3(-.14,-.27,.95))));}`;
 const FS=`precision mediump float; uniform sampler2D paperFront; uniform sampler2D paperBack; uniform bool edge;
     varying vec2 uv;varying float light;
@@ -91,10 +79,7 @@ export function createFlatScene(d:Design,canvas:HTMLCanvasElement,lines:string[]
     gl.useProgram(program);
     const facets=meshAt(d);
     const artwork=back(d,title,guide,facets),reverse=front(d,lines,guide);
-    const decorate=guide&&d.key==='butterfly';
-    const faces=d.inkSide==='front'?[artwork,reverse]:[reverse,artwork];
-    if(decorate)faces.push(front(d,lines,guide,true));
-    const textures=faces.map((image,i)=>{
+    const textures=(d.inkSide==='front'?[artwork,reverse]:[reverse,artwork]).map((image,i)=>{
         const tex=gl.createTexture()!;
         gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.generateMipmap(gl.TEXTURE_2D);
@@ -133,7 +118,6 @@ export function createFlatScene(d:Design,canvas:HTMLCanvasElement,lines:string[]
         gl!.uniform2f(loc('center'),x,y);gl!.uniform1f(loc('zoom'),zoom);
         gl!.uniform1f(loc('tilt'),guide?-.41+(view?.pitch??0):-.10-.37*Math.sin(Math.PI*progress));
         gl!.uniform1f(loc('yaw'),guide?(view?.yaw??0):Math.sin(time/970)*.19*(1-ease(progress*5)));
-        if(decorate){gl!.activeTexture(gl!.TEXTURE1);gl!.bindTexture(gl!.TEXTURE_2D,textures[progress<=.001?2:1]);}
         const angles=d.hinges.map((h,i)=>(h.under?-Math.PI:Math.PI)*ease(fold-i));
         for(const f of facets){
             const remapped=f.poly.map(p=>remap(p,f.moves,angles));
